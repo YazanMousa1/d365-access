@@ -4,7 +4,6 @@
 export const CONFIG = {
   appTitle: "D365 F&O Access Control",
   appTitleAr: "نظام التحكم بصلاحيات D365 F&O",
-  appVersion: "Version 11",
   org: "AL OJAIMI Industrial Group",
   orgAr: "مجموعة العجيمي الصناعية",
 

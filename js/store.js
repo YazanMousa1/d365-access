@@ -21,14 +21,20 @@ export function userName() { return localStorage.getItem(K.user) || ""; }
 export function setUserName(n) { localStorage.setItem(K.user, String(n || "").trim().slice(0, 60)); }
 
 // ------------------------------------------------------------------ PIN
+// Which PIN opens this browser: a PIN changed on this browser wins, until a newer PIN is
+// published for everyone in config.js (then the published one wins).
 export function sitePin() {
-  if (CONFIG.pinSalt && CONFIG.pinCheck) return { salt: CONFIG.pinSalt, check: CONFIG.pinCheck, fromConfig: true };
+  let local = null;
   try {
     const p = JSON.parse(localStorage.getItem(K.localPin) || "null");
-    if (p && p.salt && p.check) return { ...p, fromConfig: false };
+    if (p && p.salt && p.check) local = p;
   } catch { /* ignore */ }
+  const hasConfig = !!(CONFIG.pinSalt && CONFIG.pinCheck);
+  if (local && (!hasConfig || local.cfg === CONFIG.pinCheck)) return { ...local, fromConfig: false };
+  if (hasConfig) return { salt: CONFIG.pinSalt, check: CONFIG.pinCheck, fromConfig: true };
   return null;
 }
+export function hasPublishedPin() { return !!(CONFIG.pinSalt && CONFIG.pinCheck); }
 export function hasVault() { return !!localStorage.getItem(K.vault); }
 
 export function lockoutLeft() {
@@ -51,7 +57,7 @@ export async function makePinLines(newPin) {
 // Create a PIN for this browser only (used while config.js has no PIN).
 export async function createLocalPin(newPin) {
   const lines = await makePinLines(newPin);
-  localStorage.setItem(K.localPin, JSON.stringify({ salt: lines.pinSalt, check: lines.pinCheck }));
+  localStorage.setItem(K.localPin, JSON.stringify({ salt: lines.pinSalt, check: lines.pinCheck, cfg: CONFIG.pinCheck || "" }));
   return lines;
 }
 
@@ -223,14 +229,21 @@ export async function mergeFrom(other, why) {
 
 // Change the PIN this browser uses for its records (and its own PIN if config.js has none).
 export async function reencryptWithPin(newPin) {
-  if (!sitePin() || !sitePin().fromConfig) await createLocalPin(newPin);
+  await createLocalPin(newPin);
   pin = newPin;
   salt = randomB64(16);
   key = await deriveDataKey(newPin, salt);
   await save("Changed the PIN on this browser");
 }
 
-export function currentPinMatches(p) { return p === pin; }
+export function currentPinMatches(p) { return !!pin && p === pin; }
+
+// Change the PIN for this browser: check the current one, then re-lock the records with the new one.
+export async function changePin(current, next) {
+  if (!currentPinMatches(current)) return "wrong";
+  await reencryptWithPin(next);
+  return "ok";
+}
 
 export function wipeBrowser() {
   Object.values(K).forEach((k) => localStorage.removeItem(k));

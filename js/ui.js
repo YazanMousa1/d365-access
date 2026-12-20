@@ -173,3 +173,81 @@ export function toCSV(cols, rows) {
 export function pageHead(icon, en, ar, actions = "") {
   return `<div class="page-head"><h1>${h(icon)} ${bi(en, ar)}</h1><div class="page-actions">${actions}</div></div>`;
 }
+
+// A box with several choices. Returns the chosen value (null on Cancel) and the state of any checkboxes.
+export function choiceBox(message, choices, { checkbox = "" } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-back";
+    wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="modal-msg">${message}</div>
+      ${checkbox ? `<label class="check"><input type="checkbox" id="mchk"> ${h(checkbox)}</label>` : ""}
+      <div class="actions"><button class="btn" data-x="">Cancel</button>
+      ${choices.map((c) => `<button class="btn ${c.tone || ""}" data-x="${h(c.value)}">${h(c.label)}</button>`).join("")}</div></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-x]");
+      if (!b) return;
+      const chk = wrap.querySelector("#mchk");
+      wrap.remove();
+      resolve({ value: b.dataset.x || null, checked: chk ? chk.checked : false });
+    });
+  });
+}
+
+// ------------------------------------------------------------------ searchable dropdowns
+// Any <input data-list="ID"> becomes a searchable dropdown fed by <datalist id="ID">.
+// The person can pick from the list or type a value that isn't in it.
+let comboPop = null, comboInput = null, comboItems = [], comboActive = -1;
+function comboClose() { if (comboPop) comboPop.remove(); comboPop = null; comboInput = null; comboActive = -1; }
+function comboOpen(input) {
+  const dl = document.getElementById(input.dataset.list);
+  if (!dl) return;
+  const all = [...dl.querySelectorAll("option")].map((o) => ({ value: o.value, label: o.textContent.trim() }));
+  const q = (input.dataset.typed === "1" ? input.value : "").trim().toLowerCase();
+  comboItems = all.filter((o) => !q || o.value.toLowerCase().includes(q) || o.label.toLowerCase().includes(q)).slice(0, 200);
+  if (!comboPop) { comboPop = document.createElement("div"); comboPop.className = "combo-pop"; document.body.appendChild(comboPop); }
+  comboInput = input;
+  const r = input.getBoundingClientRect();
+  comboPop.style.left = `${r.left + window.scrollX}px`;
+  comboPop.style.top = `${r.bottom + window.scrollY + 2}px`;
+  comboPop.style.width = `${Math.max(r.width, 220)}px`;
+  comboActive = comboItems.findIndex((o) => o.value === input.value);
+  comboPop.innerHTML = comboItems.length
+    ? comboItems.map((o, i) => `<div class="combo-opt${i === comboActive ? " on" : ""}${o.value === input.value ? " sel" : ""}" data-i="${i}">
+        <span class="cv">${h(o.value)}</span>${o.label && o.label !== o.value ? `<span class="cl">${h(o.label)}</span>` : ""}</div>`).join("")
+    : `<div class="combo-empty">${input.dataset.strict ? "No match" : "Not in the list: it will be saved as typed"}</div>`;
+}
+function comboPick(i) {
+  const o = comboItems[i];
+  if (!o || !comboInput) return;
+  const input = comboInput;
+  input.value = o.value;
+  input.dataset.typed = "0";
+  comboClose();
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+export function initCombos() {
+  if (window.__combos) return;
+  window.__combos = true;
+  document.addEventListener("focusin", (e) => { const t = e.target; if (t.matches && t.matches("input[data-list]")) { t.dataset.typed = "0"; comboOpen(t); } });
+  document.addEventListener("input", (e) => { const t = e.target; if (t.matches && t.matches("input[data-list]")) { t.dataset.typed = "1"; comboOpen(t); } });
+  document.addEventListener("mousedown", (e) => {
+    const opt = e.target.closest(".combo-opt");
+    if (opt) { e.preventDefault(); comboPick(Number(opt.dataset.i)); return; }
+    if (comboPop && !e.target.closest(".combo-pop") && e.target !== comboInput) comboClose();
+  });
+  document.addEventListener("click", (e) => { const t = e.target; if (t.matches && t.matches("input[data-list]") && !comboPop) comboOpen(t); });
+  document.addEventListener("focusout", (e) => { if (e.target === comboInput) setTimeout(() => { if (document.activeElement !== comboInput) comboClose(); }, 150); });
+  document.addEventListener("keydown", (e) => {
+    if (!comboPop || e.target !== comboInput) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      comboActive = Math.max(0, Math.min(comboItems.length - 1, comboActive + (e.key === "ArrowDown" ? 1 : -1)));
+      comboPop.querySelectorAll(".combo-opt").forEach((el, i) => el.classList.toggle("on", i === comboActive));
+      comboPop.querySelector(".combo-opt.on")?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && comboActive >= 0) { e.preventDefault(); comboPick(comboActive); }
+    else if (e.key === "Escape") comboClose();
+  });
+  window.addEventListener("resize", comboClose);
+  window.addEventListener("hashchange", comboClose);
+}

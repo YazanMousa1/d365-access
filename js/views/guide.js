@@ -12,7 +12,8 @@ export function render() {
       <li><b>Do the change in D365 F&amp;O</b>, then press "Mark done in F&amp;O". The done date is filled with today.</li>
       <li><b>Accounts and Role Grants build themselves</b> from completed requests, including emails (first.last@domain of the company).</li>
       <li><b>Access reviews:</b> High-risk roles every 90 days, Normal 180, Low 365 (change it in Lists &amp; Settings). Record one review per employee: keep all roles, or tick the ones to remove and raise a Remove Role request from it.</li>
-      <li><b>Reports</b> print on A4. Pick a report, then "Print or save as PDF".</li>
+      <li><b>Reports</b> print on A4 with only the logo and headings. Pick a report, then "Print or save as PDF". If your browser still adds a date or web address, untick "Headers and footers" in its print window.</li>
+      <li><b>Excel:</b> in Lists &amp; Settings you can upload a workbook made from the D365 access control template (version 11), and download the records as that same workbook, filled in.</li>
     </ol>
     <p>The coloured dot on each line sums up its checks: 🔴 a problem to fix, 🟡 a warning, ⏰ open too long or review overdue, 👉 your next step, 🟢 all fine. Point at the dot to read the checks.</p>
   </section>
@@ -23,6 +24,8 @@ export function render() {
       <li>Another person or computer sees your records only after you send them a backup file (Lists &amp; Settings &gt; Download backup) and they open it with the PIN.</li>
       <li>If this browser's data is cleared, its records are gone. Download a backup regularly and keep it somewhere safe.</li>
       <li>The site locks itself after a while without activity, and you can lock it any time with 🔒 Lock.</li>
+      <li>Change the PIN in Lists &amp; Settings: type the current PIN, then the new one twice.</li>
+      <li>A downloaded Excel workbook isn't encrypted, so keep it somewhere safe.</li>
     </ul>
   </section>
   </div>`;

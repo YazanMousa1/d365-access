@@ -73,7 +73,7 @@ function blankRequest(ctx) {
   return { id: "", uid: "", type: q.get("type") || "", empNo: q.get("emp") || "", nameEn: "", nameAr: "", company: "", dept: "",
     job: "", manager: "", license: "", username: "", userId: "", reason: q.get("reason") || "", requestedBy: ctx.store.userName(),
     requestDate: todayISO(), lineManager: "", approver: "", decision: "", decisionDate: "", done: false, doneDate: "",
-    doneBy: "", notes: "", roles: q.get("roles") ? JSON.parse(q.get("roles")) : [] };
+    doneBy: "", justification: "", notes: "", roles: q.get("roles") ? JSON.parse(q.get("roles")) : [] };
 }
 
 function form(ctx, existing) {
@@ -231,8 +231,8 @@ function formHTML(ctx, r, existing) {
       ${field("Name (Arabic)", "الاسم بالعربي", txt("nameAr", `dir="rtl" placeholder="${h(ph("nameAr"))}"`))}
       ${field("Company", "الشركة", sel("company", L.companies.map((c) => ({ value: c.code, label: `${c.code} · ${c.brand}` })), isUpd ? ph("company") : ""))}
       ${field("Department", "القسم", sel("dept", L.departments.map((x) => x.name), isUpd ? ph("dept") : ""))}
-      ${field("Job title", "المسمى الوظيفي", txt("job", `list="dlJob" placeholder="${h(ph("job"))}"`))}
-      ${field("Direct manager", "المدير المباشر", txt("manager", `list="dlPeople" placeholder="${h(ph("manager"))}"`))}
+      ${field("Job title", "المسمى الوظيفي", txt("job", `autocomplete="off" data-list="dlJob" placeholder="${h(ph("job"))}"`))}
+      ${field("Direct manager", "المدير المباشر", txt("manager", `autocomplete="off" data-list="dlPeople" placeholder="${h(ph("manager"))}"`))}
       ${field("F&O license", "رخصة F&O", sel("license", L.licenses.map((x) => x.name), isUpd ? ph("license") : ""))}
       ${field("Username (blank = first.last)", "اسم المستخدم", txt("username", `placeholder="${h(isNew ? makeUsername(r.nameEn) : ph("username"))}"`))}
       ${field("F&O User ID", "معرّف المستخدم", txt("userId", `maxlength="40" placeholder="${h(ph("userId"))}"`))}
@@ -253,7 +253,7 @@ function formHTML(ctx, r, existing) {
       ${isRemove
     ? `<td colspan="2"><select class="input" data-lk="held">${options(held.map((g) => ({ value: `${g.role}|${g.entity}`, label: `${g.role} · ${g.entity}` })),
       l.role ? `${l.role}|${l.entity || company}` : "", { blankLabel: "Pick a role this employee holds" })}</select></td>`
-    : `<td><input class="input" data-lk="role" list="dlRoles" value="${h(l.role)}" placeholder="Pick or type a role"></td>
+    : `<td><input class="input" data-lk="role" autocomplete="off" data-list="dlRoles" value="${h(l.role)}" placeholder="Pick or type a role"></td>
          <td><select class="input" data-lk="entity">${options(L.companies.map((c) => c.code).concat(["ALL"]), l.entity, { blankLabel: `Own company${company ? ` (${company})` : ""}` })}</select></td>`}
       <td data-line-flags="${i}"></td>
       <td><button class="btn small" data-act="delLine" data-i="${i}" title="Remove this line">✖</button></td></tr>`).join("")}</tbody></table>
@@ -270,9 +270,9 @@ function formHTML(ctx, r, existing) {
   <fieldset class="card"><legend>${bi("Approval and F&O", "الاعتماد والتنفيذ")}</legend>
     <p class="muted">Requests arrive already approved by the line manager and the department manager. Only the ERP Manager decides here.</p>
     <div class="grid3">
-      ${field("Line manager (blank = direct manager)", "المدير المباشر", txt("lineManager", `list="dlPeople" placeholder="${h(r.manager || (acc && acc.manager) || "")}"`))}
-      ${field("ERP Manager (final approver)", "مدير ERP", txt("approver", `list="dlPeople" placeholder="${h(state.settings.finalApprover)}"`))}
-      ${field("Done in F&O by", "نفّذه في F&O", txt("doneBy", `list="dlPeople" placeholder="${h(state.settings.admin)}"`))}
+      ${field("Line manager (blank = direct manager)", "المدير المباشر", txt("lineManager", `autocomplete="off" data-list="dlPeople" placeholder="${h(r.manager || (acc && acc.manager) || "")}"`))}
+      ${field("ERP Manager (final approver)", "مدير ERP", txt("approver", `autocomplete="off" data-list="dlPeople" placeholder="${h(state.settings.finalApprover)}"`))}
+      ${field("Done in F&O by", "نفّذه في F&O", txt("doneBy", `autocomplete="off" data-list="dlPeople" placeholder="${h(state.settings.admin)}"`))}
     </div>
     <div class="decide">
       <span class="lbl">${bi("ERP Manager decision", "قرار مدير ERP")}:</span>
@@ -299,11 +299,12 @@ function formHTML(ctx, r, existing) {
       ${field("Request type", "نوع الطلب", sel("type", REQUEST_TYPES.map((t) => ({ value: t.name, label: `${t.name} · ${t.ar}` })), "Choose…"))}
       ${field("Emp No", "الرقم الوظيفي", isNew || !r.type
     ? txt("empNo", `placeholder="e.g. E1008" ${r.type ? "" : "disabled"}`)
-    : `<input class="input" data-k="empNo" list="dlAcc" value="${h(r.empNo)}" placeholder="Pick an account">`,
+    : `<input class="input" data-k="empNo" autocomplete="off" data-list="dlAcc" value="${h(r.empNo)}" placeholder="Pick an account">`,
     { hint: !isNew && r.type ? (acc ? `${acc.nameEn} · ${acc.company} · ${acc.status}` : r.empNo ? "No account with this Emp No" : "") : "" })}
       ${field("Reason", "سبب الطلب", sel("reason", L.reasons.map((x) => x.name), "Choose…"))}
-      ${field("Requested by", "مقدم الطلب", txt("requestedBy", `list="dlPeople"`))}
+      ${field("Requested by", "مقدم الطلب", txt("requestedBy", `autocomplete="off" data-list="dlPeople"`))}
       ${field("Request date", "تاريخ الطلب", `<input class="input" type="date" data-k="requestDate" value="${h(r.requestDate)}">`)}
+      ${field("Justification", "المبرر", txt("justification"), { cls: "wide" })}
     </div></fieldset>
     ${detail}
     ${rolesBlock}

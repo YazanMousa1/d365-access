@@ -1,8 +1,10 @@
-import { h, bi, field, options, toast, confirmBox, askText, download, pageHead } from "../ui.js";
+import { h, bi, field, options, toast, confirmBox, askText, download, pageHead, choiceBox } from "../ui.js";
+import { importWorkbook } from "../importer.js";
+import { downloadWorkbook } from "../exporter.js";
+import { reqNum } from "../logic.js";
 import { COLOURS, emptyState } from "../defaults.js";
 import { todayISO } from "../logic.js";
 import { CONFIG } from "../config.js";
-import { verifyPin } from "../crypto.js";
 
 const COLOUR_NAMES = Object.keys(COLOURS);
 const LISTS = [
@@ -29,36 +31,47 @@ export function render(ctx) {
   ${pageHead("📋", "Lists & Settings", "القوائم والإعدادات")}
 
   <section class="card">
-    <h2>🔑 ${bi("PIN", "رمز الدخول")}</h2>
-    ${sp && sp.fromConfig
-    ? `<p>The site PIN comes from <code>js/config.js</code>, so everyone who opens the link uses the same PIN.</p>`
-    : `<p class="lv-warn">This browser uses its own PIN, because <code>js/config.js</code> has no PIN yet. People who open the published link would each create their own PIN until you add one there.</p>`}
+    <h2>🔑 ${bi("Change the PIN", "تغيير رمز الدخول")}</h2>
     <form id="pinForm" class="grid3" autocomplete="off">
-      ${field("New PIN", "الرمز الجديد", `<input class="input" type="password" name="p1" minlength="6" required autocomplete="new-password">`)}
-      ${field("Type it again", "أعد كتابته", `<input class="input" type="password" name="p2" minlength="6" required autocomplete="new-password">`)}
-      <div class="field"><span class="lbl">&nbsp;</span><button class="btn primary">Make PIN lines</button></div>
+      ${field("Current PIN", "الرمز الحالي", `<input class="input" type="password" name="p0" required autocomplete="current-password">`)}
+      ${field("New PIN", "الرمز الجديد", `<input class="input" type="password" name="p1" minlength="6" required autocomplete="new-password">`, { hint: "At least 6 characters. 10 or more with letters and numbers is much safer." })}
+      ${field("Type the new PIN again", "أعد كتابة الرمز الجديد", `<input class="input" type="password" name="p2" minlength="6" required autocomplete="new-password">`)}
+      <div class="field"><span class="lbl">&nbsp;</span><button class="btn primary">🔑 Change PIN</button></div>
     </form>
-    <div id="pinOut"></div>
-    <p class="muted small">Use at least 6 characters. Anyone can download the website's code from GitHub and try PINs on their own computer, so a longer PIN with letters and numbers is much harder to guess.</p>
+    <div id="pinStrength" class="muted small"></div>
+    <p class="muted small">The new PIN works on this browser straight away, and this browser's records are locked with it. ${sp && sp.fromConfig ? "Other people keep using the PIN published on the website" : "People who open the link on another device set their own PIN the first time"} until you publish the new one for everyone.</p>
+    <details id="pubBox"><summary><b>${bi("Make the new PIN the one for everyone", "اعتماد الرمز للجميع")}</b></summary>
+      <p class="small">After you change the PIN above, press the button to get two lines. Send them to Claude to publish, or paste them into <code>js/config.js</code> on GitHub in place of the <code>pinSalt</code> and <code>pinCheck</code> lines. The lines don't contain the PIN itself.</p>
+      <div class="actions"><button class="btn" id="makeLines">Make the lines for the new PIN</button></div>
+      <div id="pinOut"></div>
+    </details>
   </section>
 
   <section class="card">
-    <h2>💾 ${bi("Records", "السجلات")}</h2>
-    <p>Records are saved <b>encrypted in this browser only</b>. Another computer or browser doesn't see them until you send it a backup file.</p>
+    <h2>💾 ${bi("Records, backups and Excel", "السجلات والنسخ الاحتياطي وExcel")}</h2>
+    <p>Records are saved <b>encrypted in this browser only</b>. Another computer or browser doesn't see them until you send it a backup file or an Excel workbook.</p>
+    <div class="io-grid">
+      <div class="io"><h3>${bi("Backup file", "نسخة احتياطية")}</h3>
+        <p class="small muted">Encrypted with the PIN. Use it to move records to another browser.</p>
+        <div class="actions"><button class="btn primary" id="backup">⬇️ Download backup</button>
+        <label class="btn">⬆️ Open a backup<input type="file" id="importFile" accept=".d365,.json" hidden></label></div></div>
+      <div class="io"><h3>${bi("Excel workbook (version 11 template)", "ملف Excel (القالب الإصدار 11)")}</h3>
+        <p class="small muted">The same D365 access control workbook, filled with these records. Excel recalculates everything when it opens. The file isn't encrypted, so keep it safe.</p>
+        <div class="actions"><button class="btn primary" id="toExcel">📗 Download as Excel</button>
+        <label class="btn">📥 Upload Excel workbook<input type="file" id="fromExcel" accept=".xlsx" hidden></label></div>
+        <div id="xlMsg" class="small"></div></div>
+    </div>
     <div class="actions">
-      <button class="btn primary" id="backup">⬇️ Download backup</button>
-      <label class="btn">⬆️ Open a backup file<input type="file" id="importFile" accept=".d365,.json" hidden></label>
       ${CONFIG.sharedDataFile ? `<button class="btn" id="getShared">🔄 Get the latest shared records</button>` : ""}
       ${state.sample ? `<button class="btn danger" id="clearSample">🧹 Clear the sample records and start</button>` : ""}
     </div>
-    <p class="muted small">A backup opens only with the PIN it was made with. Opening one lets you either replace everything here, or merge it: records from both are kept, and where the same record was changed in both, the newer change wins.</p>
   </section>
 
   <section class="card">
     <h2>⚙️ ${bi("Defaults", "الإعدادات الافتراضية")}</h2>
     <form id="setForm" class="grid3">
-      ${field("Final approver (ERP Manager)", "المعتمد النهائي", `<input class="input" name="finalApprover" list="dlP" value="${h(s.finalApprover)}">`)}
-      ${field("F&O administrator (does the change)", "منفّذ التغيير في F&O", `<input class="input" name="admin" list="dlP" value="${h(s.admin)}">`)}
+      ${field("Final approver (ERP Manager)", "المعتمد النهائي", `<input class="input" name="finalApprover" autocomplete="off" data-list="dlP" value="${h(s.finalApprover)}">`)}
+      ${field("F&O administrator (does the change)", "منفّذ التغيير في F&O", `<input class="input" name="admin" autocomplete="off" data-list="dlP" value="${h(s.admin)}">`)}
       ${field("Request open too long after (days)", "تنبيه للطلب المفتوح بعد (أيام)", `<input class="input" type="number" min="1" name="staleDays" value="${h(s.staleDays)}">`)}
       ${field("Go-live date", "تاريخ التشغيل", `<input class="input" type="date" name="goLive" value="${h(s.goLive)}">`)}
       <div class="field"><span class="lbl">&nbsp;</span><button class="btn primary">Save defaults</button></div>
@@ -78,33 +91,90 @@ export function render(ctx) {
   </section>`;
 
   return { html, bind(root) {
-    root.querySelector("#pinForm").addEventListener("submit", async (e) => {
+    const pf = root.querySelector("#pinForm");
+    let lastNewPin = null;
+    pf.elements.p1.addEventListener("input", () => {
+      const v = pf.elements.p1.value;
+      const score = (v.length >= 10) + /[A-Za-z]/.test(v) + /\d/.test(v) + /[^A-Za-z0-9]/.test(v) + (v.length >= 14);
+      root.querySelector("#pinStrength").textContent = v ? `Strength: ${["very weak", "weak", "fair", "good", "strong", "very strong"][score]}` : "";
+    });
+    pf.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const f = e.target;
-      if (f.elements.p1.value !== f.elements.p2.value) { toast("The two PINs don't match.", "bad"); return; }
-      const lines = await store.makePinLines(f.elements.p1.value);
-      const usingConfig = sp && sp.fromConfig;
+      const [p0, p1, p2] = [pf.elements.p0.value, pf.elements.p1.value, pf.elements.p2.value];
+      if (p1 !== p2) { toast("The two new PINs don't match.", "bad"); return; }
+      if (p1 === p0) { toast("The new PIN is the same as the current one.", "warn"); return; }
+      const res = await store.changePin(p0, p1);
+      if (res === "wrong") { toast("The current PIN isn't right.", "bad"); return; }
+      lastNewPin = p1;
+      pf.reset(); root.querySelector("#pinStrength").textContent = "";
+      toast("PIN changed. Use the new PIN from now on.", "good");
+      root.querySelector("#pubBox").open = true;
+    });
+    root.querySelector("#makeLines").addEventListener("click", async () => {
+      let p = lastNewPin;
+      if (!p) {
+        p = await askText("Type the PIN you want for everyone (normally the one you use now).", { password: true });
+        if (p == null) return;
+        if (!store.currentPinMatches(p)) { toast("That isn't the PIN this browser uses now. Change the PIN first.", "bad"); return; }
+      }
+      const lines = await store.makePinLines(p);
       root.querySelector("#pinOut").innerHTML = `
-        <p><b>Paste these two lines into <code>js/config.js</code></b>, replacing the <code>pinSalt</code> and <code>pinCheck</code> lines there, then commit and push:</p>
         <pre class="code" id="pinLines">  pinSalt: "${h(lines.pinSalt)}",\n  pinCheck: "${h(lines.pinCheck)}",</pre>
-        <div class="actions"><button class="btn" id="copyLines">📋 Copy</button>
-        ${usingConfig ? "" : `<button class="btn primary" id="useHere">Also use this PIN on this browser now</button>`}</div>
-        <p class="muted small">${usingConfig
-    ? "Once the new config.js is live, each browser asks for the old PIN once to re-lock its records with the new one."
-    : "These lines hold no PIN, only a check value, so they're safe to publish."}</p>`;
-      f.reset();
+        <div class="actions"><button class="btn" id="copyLines">📋 Copy the lines</button></div>
+        <p class="muted small">Once the new lines are live, other browsers ask for their old PIN once, then use the new one.</p>`;
       root.querySelector("#copyLines").addEventListener("click", () => {
         navigator.clipboard.writeText(root.querySelector("#pinLines").textContent).then(() => toast("Copied."), () => toast("Select the lines and copy them.", "warn"));
       });
-      const useHere = root.querySelector("#useHere");
-      if (useHere) useHere.addEventListener("click", async () => {
-        const p = await askText("Type the new PIN once more to use it on this browser.", { password: true });
-        if (p == null) return;
-        const ok = await verifyPin(p, lines.pinSalt, lines.pinCheck);
-        if (!ok) { toast("That isn't the PIN you just made.", "bad"); return; }
-        await store.reencryptWithPin(p);
-        toast("This browser now uses the new PIN.", "good");
-      });
+    });
+
+    root.querySelector("#toExcel").addEventListener("click", async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      const msg = root.querySelector("#xlMsg"); msg.textContent = "Filling the workbook… this takes a few seconds.";
+      try {
+        const { blob, report } = await downloadWorkbook(store.getState());
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = `D365_Access_Control_v11_${todayISO()}.xlsx`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        msg.textContent = `Workbook ready: ${report.requests} request(s), ${report.lines} role line(s), ${report.reviews} review(s).` +
+          (report.tooMany.length ? ` Didn't fit in the workbook: ${report.tooMany.join(", ")}.` : "");
+        await store.save("Downloaded the records as an Excel workbook", "", `${report.requests} requests, ${report.lines} role lines, ${report.reviews} reviews`);
+      } catch (err) { msg.textContent = err.message || String(err); }
+      btn.disabled = false;
+    });
+
+    root.querySelector("#fromExcel").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; e.target.value = "";
+      if (!file) return;
+      const msg = root.querySelector("#xlMsg"); msg.textContent = "Reading the workbook…";
+      let wbData;
+      try { wbData = await importWorkbook(await file.arrayBuffer()); } catch (err) { msg.textContent = err.message || String(err); return; }
+      msg.textContent = "";
+      const lines = wbData.requests.reduce((n, r) => n + r.roles.length, 0);
+      const info = `<p><b>${h(file.name)}</b> has ${wbData.requests.length} request(s), ${lines} role line(s) and ${wbData.reviews.length} access review(s).</p>` +
+        (wbData.skippedExamples ? `<p class="small muted">${wbData.skippedExamples} example row(s) marked EXAMPLE were left out.</p>` : "") +
+        (wbData.warnings.length ? `<ul class="small lv-warn">${wbData.warnings.slice(0, 8).map((w) => `<li>${h(w)}</li>`).join("")}</ul>` : "") +
+        `<p class="small"><b>Replace</b> swaps the records here for the workbook's. <b>Add</b> keeps the records here and adds the workbook's with new numbers.</p>`;
+      const pick = await choiceBox(info, [{ label: "Add to my records", value: "add" }, { label: "Replace my records", value: "replace", tone: "danger" }],
+        { checkbox: wbData.lists ? "Also take the lists and settings from the workbook" : "" });
+      if (!pick.value) return;
+      const now = new Date().toISOString(), who = store.userName();
+      await store.update((st) => {
+        let nextReq = pick.value === "replace" ? 0 : Math.max(st.counters.req || 0, ...st.requests.map((r) => reqNum(r.id)));
+        let nextRev = pick.value === "replace" ? 0 : Math.max(st.counters.rev || 0, ...st.reviews.map((r) => reqNum(r.id)));
+        const reqs = wbData.requests.map((r) => ({ ...r, uid: store.uid(), createdAt: now, createdBy: who, updatedAt: now, updatedBy: who,
+          id: pick.value === "replace" ? r.id : "REQ-" + String(++nextReq).padStart(5, "0") }));
+        const revs = wbData.reviews.map((v) => ({ ...v, uid: store.uid(), createdAt: now, createdBy: who, updatedAt: now, updatedBy: who,
+          id: pick.value === "replace" ? v.id : "REV-" + String(++nextRev).padStart(5, "0") }));
+        if (pick.value === "replace") { st.requests = reqs; st.reviews = revs; }
+        else { st.requests.push(...reqs); st.reviews.push(...revs); }
+        st.counters.req = Math.max(0, ...st.requests.map((r) => reqNum(r.id)));
+        st.counters.rev = Math.max(0, ...st.reviews.map((r) => reqNum(r.id)));
+        if (pick.checked && wbData.lists) { Object.assign(st.lists, wbData.lists); Object.assign(st.settings, wbData.settings || {}); }
+        st.sample = false;
+      }, pick.value === "replace" ? `Replaced the records from ${file.name}` : `Added records from ${file.name}`, "",
+      `${wbData.requests.length} requests, ${wbData.reviews.length} reviews${pick.checked ? ", lists and settings" : ""}`);
+      toast(`Imported ${wbData.requests.length} request(s) and ${wbData.reviews.length} review(s).`, "good");
+      ctx.rerender();
     });
 
     root.querySelector("#backup").addEventListener("click", async () => {
@@ -188,7 +258,7 @@ export function render(ctx) {
 function cellInput(type, value, state) {
   if (type === "colour") return `<select class="input" data-c>${options(COLOUR_NAMES, value || "None", { blank: false })}</select>`;
   if (type === "risk") return `<select class="input" data-c>${options(state.lists.risks.map((r) => r.name), value || "Normal", { blank: false })}</select>`;
-  if (type === "role") return `<input class="input" data-c list="dlRolesS" value="${h(value)}">`;
+  if (type === "role") return `<input class="input" data-c autocomplete="off" data-list="dlRolesS" value="${h(value)}">`;
   if (type === "number") return `<input class="input" data-c type="number" min="1" value="${h(value)}">`;
   if (type === "fixed") return `<input class="input" data-c value="${h(value)}" readonly>`;
   if (type === "ar") return `<input class="input" data-c dir="rtl" value="${h(value)}">`;

@@ -11,6 +11,7 @@ GlobalRegistrator.register({ url: "https://example.test/site/", width: 1400, hei
 }
 
 if (!globalThis.crypto?.subtle) { const { webcrypto } = await import("node:crypto"); Object.defineProperty(globalThis, "crypto", { value: webcrypto }); }
+HTMLAnchorElement.prototype.click = function () { if (!this.download) location.href = this.href; };
 window.print = () => { globalThis.printed = (globalThis.printed || 0) + 1; };
 URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
 const errors = [];
@@ -79,10 +80,33 @@ assert(rows.length === 6 && rows.every((tr) => tr.querySelector(".badge[style*='
 $("#print").click(); assert(globalThis.printed === 1, "print button calls print");
 
 await go("#/settings");
-f = $("#pinForm"); f.elements.p1.value = "NewPin2027"; f.elements.p2.value = "NewPin2027"; submit(f);
-assert(await until(() => $("#pinLines")), "PIN lines generated");
+f = $("#pinForm"); f.elements.p0.value = "999999"; f.elements.p1.value = "NewPin2027"; f.elements.p2.value = "NewPin2027"; submit(f);
+await sleep(300);
+assert(store.currentPinMatches("246810"), "wrong current PIN doesn't change the PIN");
+f = $("#pinForm"); f.elements.p0.value = "246810"; f.elements.p1.value = "NewPin2027"; f.elements.p2.value = "NewPin2027"; submit(f);
+assert(await until(() => store.currentPinMatches("NewPin2027")), "PIN changed with current + new PIN");
+await sleep(400); $("#makeLines").click();
+assert(await until(() => $("#pinLines")), "lines for everyone generated");
 const lines = $("#pinLines").textContent;
 assert(/pinSalt: "[A-Za-z0-9+/=]+",/.test(lines) && /pinCheck: "[A-Za-z0-9+/=]+",/.test(lines) && !lines.includes("NewPin2027"), "PIN lines hold no PIN");
+// Excel: download fills the template, upload reads it back
+{
+  const { readFileSync } = await import("node:fs");
+  const tpl = readFileSync(new URL("../assets/template/D365_Access_Control_v11.xlsx", import.meta.url));
+  let exported = null;
+  globalThis.fetch = window.fetch = async () => ({ ok: true, arrayBuffer: async () => tpl.buffer.slice(tpl.byteOffset, tpl.byteOffset + tpl.byteLength) });
+  URL.createObjectURL = (b) => { exported = b; return "blob:x"; };
+  $("#toExcel").click();
+  assert(await until(() => $("#xlMsg").textContent.startsWith("Workbook ready"), 20000), "Excel download: " + $("#xlMsg").textContent);
+  const buf = await exported.arrayBuffer();
+  const input = $("#fromExcel");
+  Object.defineProperty(input, "files", { configurable: true, value: [new File([buf], "export.xlsx")] });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  assert(await until(() => $(".modal"), 20000), "Excel upload shows what the file has");
+  assert($(".modal").textContent.includes("13 request(s)"), "upload counts 13 requests: " + $(".modal-msg").textContent.slice(0, 80));
+  [...document.querySelectorAll(".modal [data-x]")].find((b) => b.dataset.x === "replace").click();
+  assert(await until(() => store.getState().requests.length === 13 && store.getState().requests.some((r) => r.roles.length)), "replace from Excel keeps the 13 requests with their roles");
+}
 const blob = await store.backupBlob();
 assert(blob.format === "d365-access-control-encrypted" && !JSON.stringify(blob).includes("Ahmed"), "backup is encrypted");
 const back = await store.readBackupFile(JSON.stringify(blob));
@@ -100,14 +124,16 @@ assert(app().textContent.includes("Enter the PIN"), "lock shows the PIN screen")
 f = $("form"); f.elements.a.value = "111111"; submit(f);
 assert(await until(() => app().textContent.includes("Wrong PIN")), "wrong PIN rejected");
 f = $("form"); f.elements.a.value = "246810"; submit(f);
-assert(await until(() => !!document.querySelector("#lockBtn")), "right PIN opens again");
+assert(await until(() => app().textContent.includes("Wrong PIN")), "old PIN no longer opens");
+f = $("form"); f.elements.a.value = "NewPin2027"; submit(f);
+assert(await until(() => !!document.querySelector("#lockBtn")), "new PIN opens again");
 assert(store.getState().requests.length === 14, "records kept after lock");
 
 const newLines = await store.makePinLines("Changed99");
 localStorage.setItem("d365acl.localpin", JSON.stringify({ salt: newLines.pinSalt, check: newLines.pinCheck }));
 store.lock();
 assert(await store.unlock("Changed99") === "needs-old-pin", "new PIN asks for the old one once");
-assert(await store.migrateWithOldPin("246810") === true && store.getState().requests.length === 14, "old PIN re-locks records with the new one");
+assert(await store.migrateWithOldPin("NewPin2027") === true && store.getState().requests.length === 14, "old PIN re-locks records with the new one");
 store.lock();
 assert(await store.unlock("Changed99") === "ok", "afterwards the new PIN opens directly");
 

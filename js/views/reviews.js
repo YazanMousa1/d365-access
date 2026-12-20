@@ -67,10 +67,10 @@ function form(ctx, existing) {
       ${pageHead("🔍", existing ? `Review ${existing.id}` : "Record an access review", "تسجيل مراجعة", `<a class="btn" href="#/reviews">← All reviews</a>`)}
       <div class="form-cols"><div class="form-main">
       <fieldset class="card"><legend>${bi("Review", "المراجعة")}</legend><div class="grid3">
-        ${field("Employee", "الموظف", `<input class="input" data-k="empNo" list="dlAcc" value="${h(draft.empNo)}" placeholder="Pick an account">`,
+        ${field("Employee", "الموظف", `<input class="input" data-k="empNo" autocomplete="off" data-list="dlAcc" value="${h(draft.empNo)}" placeholder="Pick an account">`,
     { hint: acc ? `${acc.nameEn} · ${acc.company} · ${held.length} active role(s)` : draft.empNo ? "No account with this Emp No" : "" })}
         ${field("Review date", "تاريخ المراجعة", `<input class="input" type="date" data-k="date" value="${h(draft.date)}">`)}
-        ${field("Reviewed by (blank = direct manager)", "المراجِع", `<input class="input" data-k="reviewer" list="dlPeople" value="${h(draft.reviewer)}" placeholder="${h(acc ? acc.manager : "")}">`)}
+        ${field("Reviewed by (blank = direct manager)", "المراجِع", `<input class="input" data-k="reviewer" autocomplete="off" data-list="dlPeople" value="${h(draft.reviewer)}" placeholder="${h(acc ? acc.manager : "")}">`)}
         ${field("Decision", "القرار", `<select class="input" data-k="decision">${options(REVIEW_DECISIONS.map((x) => x.name), draft.decision, { blankLabel: "Choose…" })}</select>`)}
       </div></fieldset>
       <fieldset class="card"><legend>${bi("Roles held now", "الصلاحيات الحالية")}</legend>

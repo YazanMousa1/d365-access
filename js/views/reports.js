@@ -1,4 +1,3 @@
-import { CONFIG } from "../config.js";
 import { h, bi, badge, options, d, pageHead } from "../ui.js";
 import { ACCOUNT_STATUSES } from "../defaults.js";
 import { fmtDate, todayISO } from "../logic.js";
@@ -67,13 +66,18 @@ export function render(ctx) {
   ${pageHead("🖨️", "Reports", "التقارير")}
   ${controls}
   <div class="paper">
-    <div class="rep-head">
-      <img src="assets/logo.png" alt="">
-      <div><div class="rep-title">${h(t.en)}</div><div class="rep-title-ar" dir="rtl">${h(t.ar)}</div>
-      <div class="rep-sub">${h(CONFIG.appTitle)} · Printed ${fmtDate(todayISO())} by ${h(store.userName())}</div>
-      ${filterLine ? `<div class="rep-sub">${h(filterLine)}</div>` : ""}</div>
-    </div>
-    ${body}
+    <table class="print-frame"><thead><tr><td>
+      <div class="pf-space"></div>
+      <div class="rep-head">
+        <img src="assets/logo.png" alt="AL OJAIMI Industrial Group">
+        <div class="rep-titles"><div class="rep-title">${h(t.en)}</div><div class="rep-title-ar" dir="rtl" lang="ar">${h(t.ar)}</div></div>
+      </div>
+    </td></tr></thead>
+    <tbody><tr><td>
+      ${filterLine ? `<div class="rep-filter">${h(filterLine)}</div>` : ""}
+      ${body}
+    </td></tr></tbody>
+    <tfoot><tr><td><div class="pf-space bottom"></div></td></tr></tfoot></table>
   </div>`;
   return { html, bind(root) {
     root.querySelectorAll("[data-q]").forEach((el) => el.addEventListener("change", () => {

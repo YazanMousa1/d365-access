@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import * as store from "./store.js";
 import { derive, todayISO } from "./logic.js";
-import { h, bi, toast } from "./ui.js";
+import { h, bi, toast, initCombos } from "./ui.js";
 import * as dashboard from "./views/dashboard.js";
 import * as requests from "./views/requests.js";
 import * as accounts from "./views/accounts.js";
@@ -46,7 +46,7 @@ function lockScreen(mode, message = "") {
   <div class="lock">
     <form class="lock-card" autocomplete="off">
       <img src="assets/logo.png" alt="AL OJAIMI Industrial Group" class="lock-logo">
-      <div class="lock-title">${h(CONFIG.appTitle)} <span class="ver">${h(CONFIG.appVersion || "")}</span><div class="ar" dir="rtl">${h(CONFIG.appTitleAr)}</div></div>
+      <div class="lock-title">${h(CONFIG.appTitle)}<div class="ar" dir="rtl">${h(CONFIG.appTitleAr)}</div></div>
       <h2>${bi(en, ar)}</h2>
       ${sub ? `<p class="muted">${h(sub)}</p>` : ""}
       ${mode === "name"
@@ -136,7 +136,7 @@ function shell(activeHref, inner) {
   return `
   <header class="top">
     <a class="brand" href="#/"><img src="assets/logo.png" alt="AL OJAIMI Industrial Group"></a>
-    <div class="titles"><div class="t-en">${h(CONFIG.appTitle)} <span class="ver">${h(CONFIG.appVersion || "")}</span></div><div class="t-ar" dir="rtl">${h(CONFIG.appTitleAr)}</div></div>
+    <div class="titles"><div class="t-en">${h(CONFIG.appTitle)}</div><div class="t-ar" dir="rtl">${h(CONFIG.appTitleAr)}</div></div>
     <div class="who">
       <span title="Your name in the activity log">👤 ${h(store.userName())}</span>
       <button class="btn small" id="lockBtn" title="Lock now">🔒 Lock</button>
@@ -173,6 +173,7 @@ window.addEventListener("storage", (e) => {
 });
 
 // ------------------------------------------------------------------ boot
+initCombos();
 if (!window.crypto || !window.crypto.subtle) {
   app.innerHTML = `<div class="lock"><div class="lock-card"><h2>This page needs a secure link</h2>
   <p>Open it from its https:// address, in a recent browser.</p></div></div>`;

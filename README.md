@@ -1,6 +1,6 @@
-# D365 F&O Access Control · Version 11
+# D365 F&O Access Control
 
-A website version of the D365 F&O access control workbook (version 11) for AL OJAIMI Industrial Group.
+A website version of the D365 F&O access control workbook (built from workbook version 11) for AL OJAIMI Industrial Group.
 It runs entirely in the browser: no database, no server, no sign-up. A PIN opens it, and you publish it
 on GitHub Pages to get a link you can share.
 
@@ -16,12 +16,21 @@ on GitHub Pages to get a link you can share.
 | Role Grants | One line per person, role and legal entity, with grant, revoke and review dates |
 | Access Reviews | Review cycle by risk (High 90, Normal 180, Low 365 days), keep all or remove some roles, and raise the Remove Role request from the review |
 | Reports | 5 A4 reports: User Access Report (with role history and signature lines), Accounts List, Role Holders, Open Requests, Access Reviews Due. Company colours on every row |
-| Lists & Settings | Companies and brand colours, departments, licenses, reasons, risk levels, role catalog, role clash rules, people, defaults, PIN, backups |
+| Lists & Settings | Companies and brand colours, departments, licenses, reasons, risk levels, role catalog, role clash rules, people, defaults, PIN change, backups, Excel upload and download |
 | Activity | Every save, with the time and the name the person typed |
 
 Every line carries a coloured dot: 🔴 a problem, 🟡 a warning, ⏰ open too long or review overdue, 👉 your next step, 🟢 all fine.
 
 The site starts with made-up sample records so you can try it. Clear them in Lists & Settings before real use.
+
+## Excel: upload and download (same template as workbook version 11)
+
+In **Lists & Settings → Records, backups and Excel**:
+
+- **Upload Excel workbook:** pick a workbook made from the D365 access control template (version 11). The website reads the Requests, Request Roles, Access Reviews and Lists & Settings sheets. Rows marked EXAMPLE are left out. You then choose **Add to my records** (new request numbers) or **Replace my records** (keeps the workbook's request numbers), and whether to take the lists and settings too.
+- **Download as Excel:** fills the version 11 workbook with the website's records: requests in the row that matches their number, one role line per role, reviews, lists and settings. Only the typing cells are filled; every formula stays, and Excel recalculates the whole workbook when it opens, so Accounts, Role Grants, the Dashboard and Reports fill in by themselves. The downloaded file isn't encrypted.
+
+The template the website fills is `assets/template/D365_Access_Control_v11.xlsx`. To use a newer workbook version later, replace that file (same sheet and column titles).
 
 ## How the security works, plainly
 
@@ -31,6 +40,8 @@ The site starts with made-up sample records so you can try it. Clear them in Lis
 - Records are encrypted with the PIN (AES-256) before they're saved in the browser. Nothing is sent to any server, and GitHub never receives your records.
 - The site locks itself after 15 minutes without activity (change `autoLockMinutes` in `js/config.js`), and 🔒 Lock locks it at once.
 - After 5 wrong PINs in a row, the browser makes the person wait before the next try.
+
+**Printing:** reports print on A4 with only the logo and the report title. The website asks the browser for no page margins, which stops Chrome and Edge adding the date, page title and web address; the report adds its own 15 mm margins on every page. If a browser still adds them, untick "Headers and footers" in its print window.
 
 **What it doesn't do**
 
@@ -55,16 +66,18 @@ No coding tools are needed; everything is done on github.com.
 Until `js/config.js` has a PIN, each browser asks to create its own. To set one PIN for the published site:
 
 1. Open your link and create any PIN when asked (it's only for this browser).
-2. Go to **Lists & Settings → PIN**, type the PIN you want to share, and press **Make PIN lines**.
-3. Press **Copy**.
+2. Go to **Lists & Settings → Change the PIN**, change it to the PIN you want to share, then open **Make the new PIN the one for everyone** and press **Make the lines for the new PIN**.
+3. Press **Copy the lines**.
 4. On GitHub, open `js/config.js`, click the ✏️ pencil, replace the two lines `pinSalt: "",` and `pinCheck: "",` with the copied lines, and **Commit changes**.
 5. Wait a minute and reload the site. It now asks for the shared PIN.
 
 Then share the link and the PIN with the people you choose. Send them by different routes, for example the link by email and the PIN by phone.
 
-### Change the PIN later
+### Change the PIN
 
-Repeat the steps above with a new PIN. Each browser asks for the old PIN once, then re-locks its records with the new one. Anyone who only knows the old PIN can't open the site any more.
+**On your browser:** Lists & Settings → Change the PIN. Type the current PIN, then the new PIN twice, and press Change PIN. It works straight away, and this browser's records are locked with the new PIN.
+
+**For everyone:** after changing it, open "Make the new PIN the one for everyone" and press **Make the lines for the new PIN**. Paste the two lines into `js/config.js` on GitHub (or send them to Claude to publish). Each browser then asks for its old PIN once and switches to the new one. Anyone who only knows the old PIN can't open the site any more.
 
 ## Sharing the records
 
@@ -106,6 +119,11 @@ js/logic.js       the rules: statuses, accounts and grants from completed reques
 js/defaults.js    lists, colours and the sample records
 js/ui.js          screen helpers (all text is escaped before it's shown)
 js/views/*.js     one file per page
+js/xlsx.js        reads and writes .xlsx files in the browser (no outside library)
+js/importer.js    Excel upload: workbook template → records
+js/exporter.js    Excel download: records → filled workbook template
+assets/fonts/     Cairo, the Arabic font (SIL Open Font License, see OFL-Cairo.txt)
+assets/template/  the version 11 workbook the Excel download fills
 tests/            automated checks (optional)
 ```
 
