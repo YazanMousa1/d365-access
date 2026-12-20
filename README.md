@@ -30,6 +30,8 @@ In **Lists & Settings → Records, backups and Excel**:
 - **Upload Excel workbook:** pick a workbook made from the D365 access control template (version 11). The website reads the Requests, Request Roles, Access Reviews and Lists & Settings sheets. Rows marked EXAMPLE are left out. You then choose **Add to my records** (new request numbers) or **Replace my records** (keeps the workbook's request numbers), and whether to take the lists and settings too.
 - **Download as Excel:** fills the version 11 workbook with the website's records: requests in the row that matches their number, one role line per role, reviews, lists and settings. Only the typing cells are filled; every formula stays, and Excel recalculates the whole workbook when it opens, so Accounts, Role Grants, the Dashboard and Reports fill in by themselves. The downloaded file isn't encrypted.
 
+- **Download to Excel on each page** (Requests, Accounts, Role Grants, Access Reviews): uses your filters, the employee filter and the search box. You choose the **version 11 workbook** filled with only those records (request numbers kept), or **this table** as a simple sheet of the rows on screen.
+
 The template the website fills is `assets/template/D365_Access_Control_v11.xlsx`. To use a newer workbook version later, replace that file (same sheet and column titles).
 
 ## How the security works, plainly

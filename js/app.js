@@ -1,16 +1,16 @@
-import { CONFIG } from "./config.js?v=202612201250";
-import * as store from "./store.js?v=202612201250";
-import { derive, todayISO } from "./logic.js?v=202612201250";
-import { h, bi, toast, initCombos } from "./ui.js?v=202612201250";
-import * as dashboard from "./views/dashboard.js?v=202612201250";
-import * as requests from "./views/requests.js?v=202612201250";
-import * as accounts from "./views/accounts.js?v=202612201250";
-import * as grants from "./views/grants.js?v=202612201250";
-import * as reviews from "./views/reviews.js?v=202612201250";
-import * as reports from "./views/reports.js?v=202612201250";
-import * as settings from "./views/settings.js?v=202612201250";
-import * as activity from "./views/activity.js?v=202612201250";
-import * as guide from "./views/guide.js?v=202612201250";
+import { CONFIG } from "./config.js?v=202612201311";
+import * as store from "./store.js?v=202612201311";
+import { derive, todayISO } from "./logic.js?v=202612201311";
+import { h, bi, toast, initCombos } from "./ui.js?v=202612201311";
+import * as dashboard from "./views/dashboard.js?v=202612201311";
+import * as requests from "./views/requests.js?v=202612201311";
+import * as accounts from "./views/accounts.js?v=202612201311";
+import * as grants from "./views/grants.js?v=202612201311";
+import * as reviews from "./views/reviews.js?v=202612201311";
+import * as reports from "./views/reports.js?v=202612201311";
+import * as settings from "./views/settings.js?v=202612201311";
+import * as activity from "./views/activity.js?v=202612201311";
+import * as guide from "./views/guide.js?v=202612201311";
 
 const app = document.getElementById("app");
 document.title = CONFIG.appTitle;
@@ -134,6 +134,7 @@ function parseHash() {
 function shell(activeHref, inner) {
   const s = store.getState();
   return `
+  <div class="chrome">
   <header class="top">
     <a class="brand" href="#/"><img src="assets/logo.png" alt="AL OJAIMI Industrial Group"></a>
     <div class="titles"><div class="t-en">${h(CONFIG.appTitle)}</div><div class="t-ar" dir="rtl">${h(CONFIG.appTitleAr)}</div></div>
@@ -145,6 +146,7 @@ function shell(activeHref, inner) {
   <nav class="menu" aria-label="Main">
     ${NAV.map(([href, icon, en, ar]) => `<a href="${href}" class="${href === activeHref ? "on" : ""}">${icon} ${bi(en, ar)}</a>`).join("")}
   </nav>
+  </div>
   ${s.sample ? `<div class="sample-bar">These are made-up sample records to try the site. Clear them in Lists &amp; Settings before real use. · سجلات تجريبية</div>` : ""}
   <main id="page">${inner}</main>
   <footer class="foot">${h(CONFIG.org)} · ${h(CONFIG.orgAr)} · Records are saved encrypted in this browser only.</footer>`;
@@ -164,8 +166,43 @@ function render() {
   app.querySelector("#lockBtn").addEventListener("click", () => doLock());
   const page = app.querySelector("#page");
   if (out.bind) out.bind(page, ctx);
+  pinToolbar(page);
   if (!query.get("keep")) window.scrollTo(0, 0);
 }
+
+// Keeps the page title, its buttons and the filters in view while scrolling.
+function pinToolbar(page) {
+  const head = page.querySelector(".page-head");
+  if (head && head.parentElement && !head.closest(".toolbar")) {
+    const bar = document.createElement("div");
+    bar.className = "toolbar";
+    head.parentElement.insertBefore(bar, head);
+    bar.appendChild(head);
+    const filters = [...bar.parentElement.children].find((el) => el.classList && el.classList.contains("filters"));
+    if (filters) {
+      bar.appendChild(filters);
+      const actions = head.querySelector(".page-actions");
+      if (actions) {
+        const btn = document.createElement("button");
+        btn.className = "btn mobile-only";
+        btn.type = "button";
+        btn.textContent = "🔎 Filters";
+        btn.addEventListener("click", () => { bar.classList.toggle("show-filters"); measureChrome(); });
+        actions.prepend(btn);
+        if ([...filters.querySelectorAll("input,select")].some((x) => x.value && x.type !== "checkbox") ) bar.classList.add("show-filters");
+      }
+    }
+  }
+  measureChrome();
+}
+function measureChrome() {
+  const chrome = document.querySelector(".chrome");
+  const bar = document.querySelector(".toolbar");
+  const root = document.documentElement.style;
+  root.setProperty("--chrome-h", (chrome ? chrome.offsetHeight : 0) + "px");
+  root.setProperty("--toolbar-h", (bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+}
+window.addEventListener("resize", measureChrome);
 
 // Re-render when records change from another tab? Each tab keeps its own copy; warn instead.
 window.addEventListener("storage", (e) => {

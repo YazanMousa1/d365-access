@@ -1,8 +1,8 @@
 // Keeps the records: in memory while the site is open, encrypted in this browser's storage.
-import { CONFIG } from "./config.js?v=202612201250";
-import { emptyState, sampleState, defaultLists, defaultSettings } from "./defaults.js?v=202612201250";
-import { verifyPin, pinCheckValue, deriveDataKey, encryptJSON, decryptJSON, randomB64, ITERATIONS } from "./crypto.js?v=202612201250";
-import { todayISO, reqNum } from "./logic.js?v=202612201250";
+import { CONFIG } from "./config.js?v=202612201311";
+import { emptyState, sampleState, defaultLists, defaultSettings } from "./defaults.js?v=202612201311";
+import { verifyPin, pinCheckValue, deriveDataKey, encryptJSON, decryptJSON, randomB64, ITERATIONS } from "./crypto.js?v=202612201311";
+import { todayISO, reqNum } from "./logic.js?v=202612201311";
 
 const K = { vault: "d365acl.vault", localPin: "d365acl.localpin", user: "d365acl.user", tries: "d365acl.tries" };
 

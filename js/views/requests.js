@@ -1,6 +1,6 @@
-import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js?v=202612201250";
-import { REQUEST_TYPES, REQUEST_STATUSES, DECISIONS } from "../defaults.js?v=202612201250";
-import { derive, todayISO, worstFlag, makeUsername, makeEmail, ROLE_TYPES, DETAIL_FIELDS } from "../logic.js?v=202612201250";
+import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, pageHead, exportTable, stateForEmployees, empFilterHTML, empMatch } from "../ui.js?v=202612201311";
+import { REQUEST_TYPES, REQUEST_STATUSES, DECISIONS } from "../defaults.js?v=202612201311";
+import { derive, todayISO, worstFlag, makeUsername, makeEmail, ROLE_TYPES, DETAIL_FIELDS } from "../logic.js?v=202612201311";
 
 export function render(ctx) {
   const id = ctx.parts[1];
@@ -33,19 +33,21 @@ export const REQ_COLS = (state) => [
 ];
 
 function list({ state, d: D, query }) {
-  const f = { status: query.get("status") || "", type: query.get("type") || "", company: query.get("company") || "", open: query.get("open") || "" };
+  const f = { status: query.get("status") || "", type: query.get("type") || "", company: query.get("company") || "", open: query.get("open") || "", emp: query.get("emp") || "" };
   let rows = D.requests.slice().sort((a, b) => b.id.localeCompare(a.id));
   if (f.status) rows = rows.filter((r) => r.status === f.status);
   if (f.type) rows = rows.filter((r) => r.type === f.type);
   if (f.company) rows = rows.filter((r) => r.effCompany === f.company);
   if (f.open) rows = rows.filter((r) => r.open);
+  if (f.emp) rows = rows.filter((r) => empMatch(f.emp, r.empNo, r.effName));
   const cols = REQ_COLS(state);
   const html = `
   ${pageHead("📝", "Requests", "الطلبات", `<a class="btn primary" href="#/requests/new">➕ ${bi("New request", "طلب جديد")}</a>
-    <button class="btn" id="csv">⬇️ CSV</button>`)}
+    <button class="btn" id="csv">📗 ${bi("Download to Excel", "تنزيل Excel")}</button>`)}
   <p class="muted">Every change goes through a request: account details, roles and account status are built from completed requests.</p>
   <div class="filters">
-    <input class="input" id="q" type="search" placeholder="Search · بحث">
+    ${empFilterHTML(D.accountList, f.emp)}
+    <input class="input" id="q" type="search" placeholder="Search anything · بحث">
     <select class="input" data-f="status">${options(REQUEST_STATUSES.map((s) => s.name), f.status, { blankLabel: "All statuses" })}</select>
     <select class="input" data-f="type">${options(REQUEST_TYPES.map((s) => s.name), f.type, { blankLabel: "All types" })}</select>
     <select class="input" data-f="company">${options(state.lists.companies.map((c) => c.code), f.company, { blankLabel: "All companies" })}</select>
@@ -63,7 +65,7 @@ function list({ state, d: D, query }) {
       });
       location.hash = "#/requests?" + p.toString();
     }));
-    root.querySelector("#csv").addEventListener("click", () => download(`requests-${todayISO()}.csv`, toCSV(cols, rows), "text/csv"));
+    root.querySelector("#csv").addEventListener("click", () => exportTable(root, "reqs", cols, rows, "requests", "Requests", { workbookState: (picked) => stateForEmployees(state, picked.map((r) => r.empNo), { requestUids: new Set(picked.map((r) => r.uid)) }) }));
   } };
 }
 

@@ -1,6 +1,6 @@
-import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js?v=202612201250";
-import { REVIEW_DECISIONS } from "../defaults.js?v=202612201250";
-import { worstFlag, todayISO } from "../logic.js?v=202612201250";
+import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, pageHead, exportTable, stateForEmployees, empFilterHTML, empMatch } from "../ui.js?v=202612201311";
+import { REVIEW_DECISIONS } from "../defaults.js?v=202612201311";
+import { worstFlag, todayISO } from "../logic.js?v=202612201311";
 
 export function render(ctx) {
   const id = ctx.parts[1];
@@ -12,10 +12,11 @@ export function render(ctx) {
   return list(ctx);
 }
 
-function list({ state, d: D }) {
+function list({ state, d: D, query }) {
+  const emp = query.get("emp") || "";
   const due = D.accountList.filter((a) => a.reviewStatus === "Overdue" || a.reviewStatus === "Due in 30 days")
-    .sort((a, b) => a.nextReview.localeCompare(b.nextReview));
-  const rows = D.reviews.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    .filter((a) => empMatch(emp, a.empNo, a.nameEn)).sort((a, b) => a.nextReview.localeCompare(b.nextReview));
+  const rows = D.reviews.filter((v) => empMatch(emp, v.empNo, v.name)).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const cols = [
     { key: "flag", en: "", get: (v) => worstFlag(v.flags), html: (v) => flagDot(v.flags), csv: (v) => v.flags.map((f) => f.msg).join(" · "), cls: "c" },
     { key: "id", en: "Review No", ar: "رقم المراجعة" },
@@ -30,7 +31,8 @@ function list({ state, d: D }) {
     { key: "notes", en: "Notes", ar: "ملاحظات" },
   ];
   const html = `
-  ${pageHead("🔍", "Access Reviews", "مراجعة الصلاحيات", `<a class="btn primary" href="#/reviews/new">➕ ${bi("Record a review", "تسجيل مراجعة")}</a><button class="btn" id="csv">⬇️ CSV</button>`)}
+  ${pageHead("🔍", "Access Reviews", "مراجعة الصلاحيات", `<a class="btn primary" href="#/reviews/new">➕ ${bi("Record a review", "تسجيل مراجعة")}</a><button class="btn" id="csv">📗 ${bi("Download to Excel", "تنزيل Excel")}</button>`)}
+  <div class="filters">${empFilterHTML(D.accountList, emp)}</div>
   <p class="muted">The manager confirms each person still needs their roles. Review cycle by risk level: ${state.lists.risks.map((r) => `${h(r.name)} every ${h(r.days)} days`).join(", ")}.</p>
   <section class="card"><h2>${bi(`Due for review (${due.length})`, "مراجعات مستحقة")}</h2>
   ${tableHTML("due", [
@@ -44,11 +46,14 @@ function list({ state, d: D }) {
     { key: "go", en: "", html: (a) => `<a class="btn small" href="#/reviews/new?emp=${encodeURIComponent(a.empNo)}">Review</a>` },
   ], due, { empty: "No reviews due in the next 30 days." })}</section>
   <section class="card"><h2>${bi("Reviews recorded", "المراجعات المسجلة")}</h2>
-  <div class="filters"><input class="input" id="q" type="search" placeholder="Search · بحث"></div>
+  <div class="filters"><input class="input" id="q" type="search" placeholder="Search anything · بحث"></div>
   ${tableHTML("revs", cols, rows, { empty: "No reviews recorded yet.", rowHref: (v) => "#/reviews/" + v.id })}</section>`;
   return { html, bind(root) {
     bindTable(root); bindSearch(root.querySelector("#q"), root);
-    root.querySelector("#csv").addEventListener("click", () => download(`access-reviews-${todayISO()}.csv`, toCSV(cols, rows), "text/csv"));
+    root.querySelector('[data-f="emp"]').addEventListener("change", (e) => {
+      location.hash = "#/reviews" + (e.target.value.trim() ? "?emp=" + encodeURIComponent(e.target.value.trim()) : "");
+    });
+    root.querySelector("#csv").addEventListener("click", () => exportTable(root, "revs", cols, rows, "access-reviews", "Access Reviews", { workbookState: (picked) => stateForEmployees(state, picked.map((v) => v.empNo), { reviewUids: new Set(picked.map((v) => v.uid)) }) }));
   } };
 }
 

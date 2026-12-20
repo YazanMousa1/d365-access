@@ -140,6 +140,52 @@ assert(await store.migrateWithOldPin("NewPin2027") === true && store.getState().
 store.lock();
 assert(await store.unlock("Changed99") === "ok", "afterwards the new PIN opens directly");
 
+// employee filter and filtered Excel download
+{
+  const xl = await import("../js/xlsx.js" + stampQ);
+  await go("#/requests?emp=E1001");
+  const shown = $$("#reqs tbody tr").map((tr) => tr.cells[3].textContent);
+  assert(shown.length > 0 && shown.every((x) => x === "E1001"), "employee filter by Emp No: " + shown.join(","));
+  await go("#/requests?emp=sara");
+  assert($$("#reqs tbody tr").every((tr) => tr.cells[4].textContent.includes("Sara")), "employee filter by part of a name");
+  await go("#/requests");
+  const q = $("#q"); q.value = "Add Role"; q.dispatchEvent(new Event("input", { bubbles: true }));
+  const visible = $$("#reqs tbody tr").filter((tr) => !tr.hidden).length;
+  let blobX = null; URL.createObjectURL = (b) => { blobX = b; return "blob:y"; };
+  $("#csv").click();
+  assert(await until(() => $(".modal [data-x='table']")), "download asks: workbook or this table");
+  $(".modal [data-x='table']").click();
+  assert(await until(() => blobX), "Excel download made");
+  const zip = await xl.unzip(await blobX.arrayBuffer());
+  const sheet = xl.parseSheet(await zip.text("xl/worksheets/sheet1.xml"));
+  assert(sheet.size - 1 === visible && visible < 13, `download has only the ${visible} rows on screen (got ${sheet.size - 1})`);
+  assert(String(sheet.get(1).get(2).v).startsWith("Request No"), "download has the column titles");
+  // workbook with only the filtered employee's records
+  await go("#/accounts?emp=E1002");
+  blobX = null;
+  $("#csv").click();
+  assert(await until(() => $(".modal [data-x='workbook']")), "workbook choice offered");
+  $(".modal [data-x='workbook']").click();
+  assert(await until(() => blobX, 30000), "filtered workbook made");
+  const { importWorkbook } = await import("../js/importer.js" + stampQ);
+  const back = await importWorkbook(await blobX.arrayBuffer());
+  assert(back.requests.length > 0 && back.requests.every((r) => r.empNo === "E1002"), `workbook has only E1002's ${back.requests.length} request(s), numbers kept: ${back.requests.map((r) => r.id).join(",")}`);
+  assert(!!$(".toolbar .page-head") && !!$(".toolbar .filters"), "title, buttons and filters sit in the fixed bar");
+}
+
+// searchable dropdown
+await go("#/requests/new?type=Add%20Role&emp=E1003");
+const rin = $('[data-lk="role"]');
+rin.focus(); rin.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+assert(await until(() => document.querySelectorAll(".combo-opt").length > 10), "role dropdown opens with the catalog");
+rin.value = "warehouse"; rin.dispatchEvent(new Event("input", { bubbles: true }));
+await sleep(30);
+const optsW = [...document.querySelectorAll(".combo-opt .cv")].map((x) => x.textContent);
+assert(optsW.length === 2 && optsW.every((x) => /warehouse/i.test(x)), "typing filters the dropdown: " + optsW.join(", "));
+document.querySelector(".combo-opt").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+await sleep(50);
+assert(/Warehouse/.test($('[data-lk="role"]').value), "picking fills the role");
+
 await store.update((s) => { s.requests[0].nameEn = '<img src=x onerror="window.pwned=1">'; }, "test");
 await go("#/requests"); await go("#/accounts");
 assert(!document.querySelector("img[src='x']") && !window.pwned, "imported text can't inject HTML");

@@ -1,4 +1,4 @@
-import { bi, pageHead } from "../ui.js?v=202612201250";
+import { bi, pageHead } from "../ui.js?v=202612201311";
 
 export function render() {
   const html = `
@@ -13,7 +13,8 @@ export function render() {
       <li><b>Accounts and Role Grants build themselves</b> from completed requests, including emails (first.last@domain of the company).</li>
       <li><b>Access reviews:</b> High-risk roles every 90 days, Normal 180, Low 365 (change it in Lists &amp; Settings). Record one review per employee: keep all roles, or tick the ones to remove and raise a Remove Role request from it.</li>
       <li><b>Reports</b> print on A4 with only the logo and headings. Pick a report, then "Print or save as PDF". If your browser still adds a date or web address, untick "Headers and footers" in its print window.</li>
-      <li><b>Excel:</b> in Lists &amp; Settings you can upload a workbook made from the D365 access control template (version 11), and download the records as that same workbook, filled in.</li>
+      <li><b>Excel:</b> in Lists &amp; Settings you can upload a workbook made from the D365 access control template (version 11), and download the records as that same workbook, filled in. The Download to Excel button on each page does the same for only the records your filters and search show, or gives a simple table.</li>
+      <li><b>Find an employee:</b> the employee filter on each list takes a name or an Emp No. The title, buttons and filters stay at the top while you scroll.</li>
     </ol>
     <p>The coloured dot on each line sums up its checks: 🔴 a problem to fix, 🟡 a warning, ⏰ open too long or review overdue, 👉 your next step, 🟢 all fine. Point at the dot to read the checks.</p>
   </section>

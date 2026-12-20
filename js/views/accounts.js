@@ -1,7 +1,7 @@
-import { h, bi, badge, flagDot, flagList, options, d, tableHTML, bindTable, bindSearch, download, toCSV, pageHead } from "../ui.js?v=202612201250";
-import { ACCOUNT_STATUSES } from "../defaults.js?v=202612201250";
-import { worstFlag, todayISO } from "../logic.js?v=202612201250";
-import { employeeCard } from "./dashboard.js?v=202612201250";
+import { h, bi, badge, flagDot, flagList, options, d, tableHTML, bindTable, bindSearch, pageHead, exportTable, stateForEmployees, empFilterHTML, empMatch } from "../ui.js?v=202612201311";
+import { ACCOUNT_STATUSES } from "../defaults.js?v=202612201311";
+import { worstFlag, todayISO } from "../logic.js?v=202612201311";
+import { employeeCard } from "./dashboard.js?v=202612201311";
 
 export const ACC_COLS = (state) => [
   { key: "flag", en: "", get: (a) => worstFlag(a.flags), html: (a) => flagDot(a.flags), csv: (a) => a.flags.map((f) => f.msg).join(" · "), cls: "c" },
@@ -38,16 +38,18 @@ export function render(ctx) {
         <a class="btn" href="#/reviews/new?emp=${encodeURIComponent(a.empNo)}">Record an access review</a></div></section>`
     : `<div class="empty">No account with this Emp No.</div>`}`, bind: (root) => bindTable(root) };
   }
-  const f = { status: query.get("status") || "", company: query.get("company") || "" };
+  const f = { status: query.get("status") || "", company: query.get("company") || "", emp: query.get("emp") || "" };
   let rows = D.accountList.slice().sort((a, b) => a.empNo.localeCompare(b.empNo));
   if (f.status) rows = rows.filter((a) => a.status === f.status);
   if (f.company) rows = rows.filter((a) => a.company === f.company);
+  if (f.emp) rows = rows.filter((a) => empMatch(f.emp, a.empNo, a.nameEn));
   const cols = ACC_COLS(state);
   const html = `
-  ${pageHead("👤", "Accounts", "الحسابات", `<a class="btn primary" href="#/requests/new?type=New%20Account">➕ ${bi("New account request", "طلب فتح حساب")}</a><button class="btn" id="csv">⬇️ CSV</button>`)}
+  ${pageHead("👤", "Accounts", "الحسابات", `<a class="btn primary" href="#/requests/new?type=New%20Account">➕ ${bi("New account request", "طلب فتح حساب")}</a><button class="btn" id="csv">📗 ${bi("Download to Excel", "تنزيل Excel")}</button>`)}
   <p class="muted">Built from completed requests. Nothing to type here: raise a request to change an account.</p>
   <div class="filters">
-    <input class="input" id="q" type="search" placeholder="Search · بحث">
+    ${empFilterHTML(D.accountList, f.emp)}
+    <input class="input" id="q" type="search" placeholder="Search anything · بحث">
     <select class="input" data-f="status">${options(ACCOUNT_STATUSES.map((s) => s.name), f.status, { blankLabel: "All statuses" })}</select>
     <select class="input" data-f="company">${options(state.lists.companies.map((c) => c.code), f.company, { blankLabel: "All companies" })}</select>
     <span class="muted">${rows.length} account(s)</span>
@@ -60,6 +62,6 @@ export function render(ctx) {
       root.querySelectorAll("[data-f]").forEach((x) => { if (x.value) p.set(x.dataset.f, x.value); });
       location.hash = "#/accounts?" + p.toString();
     }));
-    root.querySelector("#csv").addEventListener("click", () => download(`accounts-${todayISO()}.csv`, toCSV(cols, rows), "text/csv"));
+    root.querySelector("#csv").addEventListener("click", () => exportTable(root, "accs", cols, rows, "accounts", "Accounts", { workbookState: (picked) => stateForEmployees(state, picked.map((a) => a.empNo)) }));
   } };
 }

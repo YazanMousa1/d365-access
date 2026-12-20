@@ -1,8 +1,9 @@
 // Small helpers for building the screens. Every value shown passes through h() so that
 // text from an imported file can never run as code.
 import { COLOURS, REQUEST_TYPES, REQUEST_STATUSES, ACCOUNT_STATUSES, GRANT_STATUSES, REVIEW_DECISIONS,
-  REVIEW_STATUSES, DECISIONS } from "./defaults.js?v=202612201250";
-import { fmtDate, worstFlag } from "./logic.js?v=202612201250";
+  REVIEW_STATUSES, DECISIONS } from "./defaults.js?v=202612201311";
+import { tableToXlsx } from "./xlsx.js?v=202612201311";
+import { fmtDate, worstFlag } from "./logic.js?v=202612201311";
 
 export function h(v) {
   return String(v ?? "").replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));
@@ -67,9 +68,9 @@ export function kpi(value, en, ar, tone = "", href = "") {
 export function tableHTML(id, cols, rows, { empty = "Nothing here yet", rowHref } = {}) {
   if (!rows.length) return `<div class="empty">${h(empty)}</div>`;
   const head = cols.map((c, i) => `<th data-sort="${i}" class="${c.cls || ""}">${bi(c.en, c.ar)}</th>`).join("");
-  const body = rows.map((r) => {
+  const body = rows.map((r, i) => {
     const href = rowHref ? rowHref(r) : "";
-    return `<tr${href ? ` data-href="${h(href)}" class="link"` : ""}>${cols.map((c) =>
+    return `<tr data-i="${i}"${href ? ` data-href="${h(href)}" class="link"` : ""}>${cols.map((c) =>
       `<td class="${c.cls || ""}" data-v="${h(c.get ? c.get(r) : r[c.key] ?? "")}">${c.html ? c.html(r) : h(r[c.key] ?? "")}</td>`).join("")}</tr>`;
   }).join("");
   return `<div class="table-wrap"><table class="grid" id="${h(id)}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -246,8 +247,71 @@ export function initCombos() {
       comboPop.querySelectorAll(".combo-opt").forEach((el, i) => el.classList.toggle("on", i === comboActive));
       comboPop.querySelector(".combo-opt.on")?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter" && comboActive >= 0) { e.preventDefault(); comboPick(comboActive); }
+    else if (e.key === "Enter") { e.preventDefault(); const t = comboInput; comboClose(); t.dispatchEvent(new Event("change", { bubbles: true })); }
     else if (e.key === "Escape") comboClose();
   });
   window.addEventListener("resize", comboClose);
   window.addEventListener("hashchange", comboClose);
+}
+
+// Downloads what the table shows: the filtered rows, after the search box, in the order on screen.
+// With opts.workbookState, the person can choose the version 11 workbook filled with those records,
+// or a plain table of the rows on screen.
+export async function exportTable(root, tableId, cols, rows, fileBase, sheetName, opts = {}) {
+  const t = root.querySelector(`#${tableId}`);
+  const order = t ? [...t.querySelectorAll("tbody > tr")].filter((tr) => !tr.hidden).map((tr) => Number(tr.dataset.i)) : rows.map((_, i) => i);
+  const picked = order.map((i) => rows[i]).filter(Boolean);
+  if (!picked.length) { toast("No rows to download. Change the filters or the search.", "warn"); return 0; }
+  const d = new Date(), p = (x) => String(x).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  let kind = "table";
+  if (opts.workbookState) {
+    const pick = await choiceBox(`<p><b>${picked.length} row(s)</b> are shown with your filters and search.</p>
+      <p class="small"><b>Workbook</b> is the D365 access control workbook (version 11), filled with only these records. Excel recalculates everything when it opens.</p>
+      <p class="small"><b>This table</b> is a simple sheet with the columns on screen.</p>`,
+    [{ label: "This table", value: "table" }, { label: "Version 11 workbook", value: "workbook", tone: "primary" }]);
+    if (!pick.value) return 0;
+    kind = pick.value;
+  }
+  let blob, name;
+  if (kind === "workbook") {
+    toast("Filling the workbook… this takes a few seconds.");
+    const { downloadWorkbook } = await import("./exporter.js?v=202612201311");
+    const sub = opts.workbookState(picked);
+    ({ blob } = await downloadWorkbook(sub));
+    name = `D365_Access_Control_v11_${fileBase}_${stamp}.xlsx`;
+  } else {
+    const value = (c, r) => (c.xlsx ? c.xlsx(r) : c.csv ? c.csv(r) : c.get ? c.get(r) : r[c.key]);
+    const head = cols.map((c) => ({ en: c.en || "Checks", ar: c.en ? c.ar || "" : "الفحص" }));
+    const data = picked.map((r) => cols.map((c) => { const v = value(c, r); return v == null ? "" : v; }));
+    blob = await tableToXlsx(sheetName, head, data);
+    name = `${fileBase}-${stamp}.xlsx`;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(`Downloaded ${picked.length} row(s) to Excel.`, "good");
+  return picked.length;
+}
+
+// The records behind some employees, for the workbook download.
+export function stateForEmployees(state, empNos, { requestUids = null, reviewUids = null } = {}) {
+  const set = new Set(empNos);
+  return { ...state,
+    requests: state.requests.filter((r) => (requestUids ? requestUids.has(r.uid) : set.has(r.empNo))),
+    reviews: state.reviews.filter((v) => (reviewUids ? reviewUids.has(v.uid) : set.has(v.empNo))) };
+}
+
+// Employee filter: pick from the list, or type part of a name or Emp No.
+export function empMatch(q, empNo, name) {
+  if (!q) return true;
+  const x = q.trim().toLowerCase();
+  return String(empNo || "").toLowerCase().includes(x) || String(name || "").toLowerCase().includes(x);
+}
+export function empFilterHTML(accounts, value) {
+  const list = accounts.slice().sort((a, b) => a.empNo.localeCompare(b.empNo));
+  return `<input class="input emp-filter" data-f="emp" autocomplete="off" data-list="dlEmpFilter" value="${h(value)}" placeholder="Employee name or Emp No · الموظف">
+    <datalist id="dlEmpFilter">${list.map((a) => `<option value="${h(a.empNo)}">${h(a.nameEn)} · ${h(a.company)}</option>`).join("")}</datalist>`;
 }

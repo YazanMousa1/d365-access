@@ -271,3 +271,22 @@ table.card-table td { width: 32%; }
 .io h3 { margin: 0 0 4px; font-size: 15px; color: var(--navy); }
 .modal-msg ul { margin: 6px 0; padding-left: 18px; }
 .input.pin::placeholder { letter-spacing: normal; }
+
+/* ------------------------------------------------------------ fixed header and action bar */
+.chrome { position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(19, 66, 107, .12); }
+.toolbar { position: sticky; top: var(--chrome-h, 0px); z-index: 20; background: var(--bg); margin: -16px -18px 8px; padding: 12px 18px 6px;
+  border-bottom: 1px solid var(--line); box-shadow: 0 4px 8px -6px rgba(19, 66, 107, .25); }
+.toolbar .page-head { margin-bottom: 4px; }
+.toolbar .filters { margin: 4px 0 2px; }
+.sticky { top: calc(var(--chrome-h, 0px) + var(--toolbar-h, 0px) + 10px); }
+.table-wrap { max-height: calc(100vh - var(--chrome-h, 0px) - var(--toolbar-h, 0px) - 40px); }
+.emp-filter { min-width: 240px !important; }
+@media (max-width: 900px) { .toolbar { margin: -12px -10px 8px; padding: 10px 10px 6px; } }
+@media (max-width: 600px) {
+  .toolbar .filters { display: none; }
+  .toolbar.show-filters .filters { display: flex; }
+  .emp-filter { min-width: 0 !important; }
+}
+@media print { .chrome, .toolbar { position: static; box-shadow: none; border: 0; margin: 0; padding: 0; background: none; } .toolbar .filters { display: none; } }
+.mobile-only { display: none !important; }
+@media (max-width: 600px) { .mobile-only { display: inline-flex !important; } }
