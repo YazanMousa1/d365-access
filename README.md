@@ -69,7 +69,7 @@ Until `js/config.js` has a PIN, each browser asks to create its own. To set one 
 2. Go to **Lists & Settings → Change the PIN**, change it to the PIN you want to share, then open **Make the new PIN the one for everyone** and press **Make the lines for the new PIN**.
 3. Press **Copy the lines**.
 4. On GitHub, open `js/config.js`, click the ✏️ pencil, replace the two lines `pinSalt: "",` and `pinCheck: "",` with the copied lines, and **Commit changes**.
-5. Wait a minute and reload the site. It now asks for the shared PIN.
+5. Wait a few minutes and reload the site (GitHub Pages and browsers can keep the old file for up to 10 minutes). It now asks for the shared PIN.
 
 Then share the link and the PIN with the people you choose. Send them by different routes, for example the link by email and the PIN by phone.
 
@@ -125,6 +125,7 @@ js/exporter.js    Excel download: records → filled workbook template
 assets/fonts/     Cairo, the Arabic font (SIL Open Font License, see OFL-Cairo.txt)
 assets/template/  the version 11 workbook the Excel download fills
 tests/            automated checks (optional)
+tools/stamp.mjs   run before publishing code changes, so browsers load the new files
 ```
 
 ## Automated checks (optional, for developers)

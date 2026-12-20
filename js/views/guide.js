@@ -1,4 +1,4 @@
-import { bi, pageHead } from "../ui.js";
+import { bi, pageHead } from "../ui.js?v=202612201250";
 
 export function render() {
   const html = `

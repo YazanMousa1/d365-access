@@ -1,6 +1,6 @@
-import { h, badge, flagDot, options, d, tableHTML, bindTable, bindSearch, download, toCSV, pageHead } from "../ui.js";
-import { GRANT_STATUSES, REVIEW_STATUSES } from "../defaults.js";
-import { worstFlag, todayISO } from "../logic.js";
+import { h, badge, flagDot, options, d, tableHTML, bindTable, bindSearch, download, toCSV, pageHead } from "../ui.js?v=202612201250";
+import { GRANT_STATUSES, REVIEW_STATUSES } from "../defaults.js?v=202612201250";
+import { worstFlag, todayISO } from "../logic.js?v=202612201250";
 
 export const GRANT_COLS = (state, D) => [
   { key: "flag", en: "", get: (g) => worstFlag(g.flags), html: (g) => flagDot(g.flags), csv: (g) => g.flags.map((f) => f.msg).join(" · "), cls: "c" },

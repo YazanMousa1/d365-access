@@ -1,9 +1,9 @@
 // Fills the version 11 workbook template with the website's records and downloads it.
 // Only the cells people type in are written; every formula stays, and Excel recalculates
 // the whole workbook when it opens (the template is saved with "calculate on load").
-import { unzip, readWorkbook, parseSheet, rezip, colLetter, xmlEsc, isoToSerial } from "./xlsx.js";
-import { headerMap, REQ_COLS, LINE_COLS, REV_COLS } from "./importer.js";
-import { fmtDate, isDate, reqNum } from "./logic.js";
+import { unzip, readWorkbook, parseSheet, rezip, colLetter, xmlEsc, isoToSerial } from "./xlsx.js?v=202612201250";
+import { headerMap, REQ_COLS, LINE_COLS, REV_COLS } from "./importer.js?v=202612201250";
+import { fmtDate, isDate, reqNum } from "./logic.js?v=202612201250";
 
 export const TEMPLATE_URL = "assets/template/D365_Access_Control_v11.xlsx";
 

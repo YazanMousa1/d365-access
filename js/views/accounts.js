@@ -1,7 +1,7 @@
-import { h, bi, badge, flagDot, flagList, options, d, tableHTML, bindTable, bindSearch, download, toCSV, pageHead } from "../ui.js";
-import { ACCOUNT_STATUSES } from "../defaults.js";
-import { worstFlag, todayISO } from "../logic.js";
-import { employeeCard } from "./dashboard.js";
+import { h, bi, badge, flagDot, flagList, options, d, tableHTML, bindTable, bindSearch, download, toCSV, pageHead } from "../ui.js?v=202612201250";
+import { ACCOUNT_STATUSES } from "../defaults.js?v=202612201250";
+import { worstFlag, todayISO } from "../logic.js?v=202612201250";
+import { employeeCard } from "./dashboard.js?v=202612201250";
 
 export const ACC_COLS = (state) => [
   { key: "flag", en: "", get: (a) => worstFlag(a.flags), html: (a) => flagDot(a.flags), csv: (a) => a.flags.map((f) => f.msg).join(" · "), cls: "c" },

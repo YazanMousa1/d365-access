@@ -29,7 +29,10 @@ function submit(form) { form.dispatchEvent(new Event("submit", { bubbles: true, 
 async function go(hash) { location.hash = hash; window.dispatchEvent(new HashChangeEvent("hashchange")); await sleep(80); }
 function noCrash(name) { assert(!app().textContent.includes("Something went wrong"), `${name} renders without error`); }
 
-const store = await import("../js/store.js");
+// use the same module copies as the app (imports carry a ?v= stamp, see tools/stamp.mjs)
+const { readFileSync: rf } = await import("node:fs");
+const stampQ = (rf(new URL("../js/app.js", import.meta.url), "utf8").match(/store\.js(\?v=\d+)?"/) || [])[1] || "";
+const store = await import("../js/store.js" + stampQ);
 await import("../js/app.js");
 assert(app().textContent.includes("Create a PIN"), "first visit asks to create a PIN");
 let f = $("form"); f.elements.a.value = "246810"; f.elements.b.value = "246810"; submit(f);

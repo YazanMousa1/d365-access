@@ -1,6 +1,6 @@
-import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js";
-import { REQUEST_TYPES, REQUEST_STATUSES, DECISIONS } from "../defaults.js";
-import { derive, todayISO, worstFlag, makeUsername, makeEmail, ROLE_TYPES, DETAIL_FIELDS } from "../logic.js";
+import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js?v=202612201250";
+import { REQUEST_TYPES, REQUEST_STATUSES, DECISIONS } from "../defaults.js?v=202612201250";
+import { derive, todayISO, worstFlag, makeUsername, makeEmail, ROLE_TYPES, DETAIL_FIELDS } from "../logic.js?v=202612201250";
 
 export function render(ctx) {
   const id = ctx.parts[1];

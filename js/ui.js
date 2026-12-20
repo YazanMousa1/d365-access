@@ -1,8 +1,8 @@
 // Small helpers for building the screens. Every value shown passes through h() so that
 // text from an imported file can never run as code.
 import { COLOURS, REQUEST_TYPES, REQUEST_STATUSES, ACCOUNT_STATUSES, GRANT_STATUSES, REVIEW_DECISIONS,
-  REVIEW_STATUSES, DECISIONS } from "./defaults.js";
-import { fmtDate, worstFlag } from "./logic.js";
+  REVIEW_STATUSES, DECISIONS } from "./defaults.js?v=202612201250";
+import { fmtDate, worstFlag } from "./logic.js?v=202612201250";
 
 export function h(v) {
   return String(v ?? "").replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));

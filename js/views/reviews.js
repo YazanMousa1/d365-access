@@ -1,6 +1,6 @@
-import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js";
-import { REVIEW_DECISIONS } from "../defaults.js";
-import { worstFlag, todayISO } from "../logic.js";
+import { h, bi, badge, flagDot, flagList, options, field, d, tableHTML, bindTable, bindSearch, toast, confirmBox, download, toCSV, pageHead } from "../ui.js?v=202612201250";
+import { REVIEW_DECISIONS } from "../defaults.js?v=202612201250";
+import { worstFlag, todayISO } from "../logic.js?v=202612201250";
 
 export function render(ctx) {
   const id = ctx.parts[1];

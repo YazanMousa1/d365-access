@@ -270,3 +270,4 @@ table.card-table td { width: 32%; }
 .io { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fbfcfe; }
 .io h3 { margin: 0 0 4px; font-size: 15px; color: var(--navy); }
 .modal-msg ul { margin: 6px 0; padding-left: 18px; }
+.input.pin::placeholder { letter-spacing: normal; }

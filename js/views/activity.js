@@ -1,5 +1,5 @@
-import { h, bi, tableHTML, bindTable, bindSearch, download, toCSV, pageHead, confirmBox, toast } from "../ui.js";
-import { todayISO } from "../logic.js";
+import { h, bi, tableHTML, bindTable, bindSearch, download, toCSV, pageHead, confirmBox, toast } from "../ui.js?v=202612201250";
+import { todayISO } from "../logic.js?v=202612201250";
 
 export function render(ctx) {
   const { state, store } = ctx;

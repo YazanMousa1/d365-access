@@ -1,5 +1,5 @@
-import { h, bi, badge, kpi, flagDot, d, tableHTML, bindTable } from "../ui.js";
-import { stats, worstFlag } from "../logic.js";
+import { h, bi, badge, kpi, flagDot, d, tableHTML, bindTable } from "../ui.js?v=202612201250";
+import { stats, worstFlag } from "../logic.js?v=202612201250";
 
 export function render({ state, d: D, query }) {
   const s = stats(D);

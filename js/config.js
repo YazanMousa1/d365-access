@@ -7,9 +7,9 @@ export const CONFIG = {
   org: "AL OJAIMI Industrial Group",
   orgAr: "مجموعة العجيمي الصناعية",
 
-  // The PIN that opens the site.
-  // Open the site, go to Settings > PIN, type the PIN you want and press
-  // "Make PIN lines". Paste the two lines it gives you here, replacing these.
+  // The PIN that opens the site for everyone.
+  // Open the site, go to Lists & Settings > Change the PIN, then press
+  // "Make the lines for the new PIN". Paste the two lines here, replacing these.
   // While both are empty, each browser asks to create its own PIN on first use.
   pinSalt: "",
   pinCheck: "",
